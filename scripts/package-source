@@ -1,0 +1,14 @@
+#!/bin/sh
+# Export committed source only: no history, credentials, recordings, or caches.
+set -eu
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+repo_root=$(dirname -- "$script_dir")
+cd "$repo_root"
+if ! git diff --quiet || ! git diff --cached --quiet; then
+    printf 'Commit tracked changes before packaging the source.\n' >&2
+    exit 1
+fi
+mkdir -p build
+git archive --format=tar.gz --prefix=Capture/ --output=build/Capture-source.tar.gz HEAD
+shasum -a 256 build/Capture-source.tar.gz > build/Capture-source.tar.gz.sha256
+printf 'Exported build/Capture-source.tar.gz (committed source only)\n'

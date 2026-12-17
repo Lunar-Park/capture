@@ -1,0 +1,33 @@
+#!/bin/sh
+# Build build/Capture.app from the release binary.
+set -eu
+
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+repo_root=$(dirname -- "$script_dir")
+app="$repo_root/build/Capture.app"
+
+cd "$repo_root/macos"
+swift build -c release --disable-automatic-resolution "$@"
+
+rm -rf "$app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp .build/release/capture "$app/Contents/MacOS/capture"
+cp Sources/capture/Info.plist "$app/Contents/Info.plist"
+[ -f "$repo_root/docs/AppIcon.icns" ] && cp "$repo_root/docs/AppIcon.icns" "$app/Contents/Resources/AppIcon.icns"
+
+# Keep notices with binary handoffs as well as source archives.
+cp "$repo_root/LICENSE" "$repo_root/NOTICE.md" "$app/Contents/Resources/"
+for dependency in .build/checkouts/*; do
+    [ -d "$dependency" ] || continue
+    for notice in "$dependency"/LICENSE* "$dependency"/NOTICE*; do
+        [ -f "$notice" ] || continue
+        notice_dir="$app/Contents/Resources/ThirdPartyNotices/$(basename "$dependency")"
+        mkdir -p "$notice_dir"
+        cp "$notice" "$notice_dir/"
+    done
+done
+
+# Personal builds use ad-hoc signing unless the builder explicitly selects an identity.
+codesign --force --deep --sign "${CAPTURE_SIGN_IDENTITY:--}" "$app"
+codesign --verify --deep --strict "$app"
+printf 'built %s\n' "$app"

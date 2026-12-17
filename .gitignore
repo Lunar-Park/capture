@@ -1,0 +1,7 @@
+.build/
+build/
+.DS_Store
+
+# local reference checkouts and scratch
+.reference/
+.plan/

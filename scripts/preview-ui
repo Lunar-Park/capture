@@ -1,0 +1,19 @@
+#!/bin/sh
+# Render the actual HUD with synthetic values; no privacy permissions needed.
+set -eu
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+repo_root=$(dirname -- "$script_dir")
+cd "$repo_root"
+mkdir -p build
+swiftc -parse-as-library \
+    macos/Sources/capture/UI/CaptureTheme.swift \
+    macos/Sources/capture/UI/CaptureControls.swift \
+    macos/Sources/capture/Annotate/AnnotationModel.swift \
+    macos/Sources/capture/Annotate/AnnotationToolbar.swift \
+    macos/Sources/capture/Region/RecordingHUD.swift \
+    macos/Sources/capture/Region/RegionPicker.swift \
+    macos/Sources/capture/Region/RegionGeometry.swift \
+    macos/Sources/capture/Region/CaptureRegion.swift \
+    macos/Sources/capture/Screen/LevelMeter.swift \
+    scripts/ui-preview.swift -o build/preview-ui
+build/preview-ui "${1:-build/ui-preview.png}"

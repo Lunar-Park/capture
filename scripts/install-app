@@ -1,0 +1,20 @@
+#!/bin/sh
+# Install an explicitly built copy without terminating another session.
+set -eu
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+app="$(dirname -- "$script_dir")/build/Capture.app"
+dest=${CAPTURE_INSTALL_DIR:-"$HOME/Applications"}
+case "$dest" in /*) ;; *) echo "Choose an absolute install directory." >&2; exit 1 ;; esac
+[ -x "$app/Contents/MacOS/capture" ] || { echo "Run ./scripts/build-app first." >&2; exit 1; }
+codesign --verify --deep --strict "$app"
+mkdir -p "$dest"
+target="$dest/Capture.app"
+if [ -e "$target" ] || [ -L "$target" ]; then
+    printf 'Already present at %s. Quit and move the previous app aside before updating.\n' "$target" >&2
+    exit 1
+fi
+# Reserve a fresh name even if a second installer starts at the same time.
+mkdir "$target"
+ditto "$app" "$target"
+codesign --verify --deep --strict "$target"
+printf 'Installed %s. Open it in Finder when ready.\n' "$target"
